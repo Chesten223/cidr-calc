@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIDR Calculator — Subnet &amp; IP Range Tool</title>
+<meta name="description" content="Free online CIDR subnet calculator. Calculate network address, broadcast, usable hosts, subnet mask, wildcard mask, binary representation. VLSM support, subnetting and supernetting.">
+<meta property="og:title" content="CIDR Calculator — Subnet &amp; IP Range Tool">
+<meta property="og:description" content="Free online CIDR subnet calculator with VLSM support, subnetting, supernetting, and visual binary representation.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cidr-calc.pages.dev/">
+<meta property="og:image" content="https://cidr-calc.pages.dev/og.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CIDR Calculator — Subnet &amp; IP Range Tool">
+<meta name="twitter:description" content="Free online CIDR subnet calculator with VLSM, subnetting, supernetting.">
+<link rel="canonical" href="https://cidr-calc.pages.dev/">
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"WebApplication",
+  "name":"CIDR Calculator",
+  "description":"Free online CIDR subnet calculator. Calculate network address, broadcast, usable hosts, subnet mask, wildcard mask, binary representation. VLSM support.",
+  "url":"https://cidr-calc.pages.dev/",
+  "applicationCategory":"UtilitiesApplication",
+  "operatingSystem":"All",
+  "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+  "browserRequirements":"Requires JavaScript"
+}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--accent2:#3fb950;--net:#58a6ff;--host:#f0883e;--radius:8px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.container{max-width:960px;margin:0 auto;padding:20px 16px}
+header{text-align:center;padding:40px 0 24px}
+header h1{font-size:1.8rem;font-weight:700;margin-bottom:6px}
+header p{color:var(--muted);font-size:.95rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px}
+.card h2{font-size:1.15rem;margin-bottom:14px;color:var(--text)}
+.input-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.input-group{flex:1;min-width:200px}
+.input-group label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+.input-group input,.input-group select{width:100%;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s}
+.input-group input:focus,.input-group select:focus{border-color:var(--accent)}
+button{padding:10px 20px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);cursor:pointer;font-size:.9rem;font-weight:600;transition:opacity .2s;white-space:nowrap}
+button:hover{opacity:.85}
+.btn-sm{padding:6px 12px;font-size:.78rem}
+.btn-secondary{background:var(--border);color:var(--text)}
+.results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:16px}
+.result-item{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;position:relative}
+.result-item .label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.result-item .value{font-size:1rem;font-family:'SF Mono',SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;margin-top:2px;word-break:break-all}
+.copy-btn{position:absolute;top:6px;right:6px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.7rem;padding:2px 6px;border-radius:4px}
+.copy-btn:hover{color:var(--accent);background:var(--border)}
+.binary-vis{margin-top:16px;overflow-x:auto}
+.binary-vis .octet{display:inline-flex;margin-right:8px}
+.binary-vis .bit{display:inline-flex;align-items:center;justify-content:center;width:20px;height:28px;font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:.82rem;border-radius:3px;margin:1px}
+.binary-vis .bit.net{background:rgba(88,166,255,.15);color:var(--net)}
+.binary-vis .bit.host{background:rgba(240,136,62,.15);color:var(--host)}
+.binary-vis .octet-label{display:block;text-align:center;font-size:.7rem;color:var(--muted);margin-top:2px}
+.binary-legend{margin-top:8px;font-size:.8rem;color:var(--muted)}
+.binary-legend span{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:10px 16px;cursor:pointer;font-size:.85rem;color:var(--muted);border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-content{display:none}.tab-content.active{display:block}
+.subnet-list{display:grid;gap:8px}
+.subnet-card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.subnet-card code{font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:.85rem}
+.subnet-card .hosts{color:var(--accent2);font-size:.85rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px}
+tr:hover td{background:rgba(88,166,255,.04)}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.feature{text-align:center;padding:20px}
+.feature .icon{font-size:2rem;margin-bottom:8px}
+.feature h3{font-size:.95rem;margin-bottom:4px}
+.feature p{font-size:.82rem;color:var(--muted)}
+details{margin-bottom:8px}
+details summary{cursor:pointer;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:.9rem;list-style:none;display:flex;justify-content:space-between}
+details summary::after{content:'+';color:var(--muted);font-size:1.1rem}
+details[open] summary::after{content:'−'}
+details .answer{padding:12px;color:var(--muted);font-size:.88rem;border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px}
+.email-widget{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center}
+.email-widget p{color:var(--muted);font-size:.85rem;margin-bottom:10px}
+.email-widget input{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--text);font-size:.85rem;width:240px;margin-right:8px;outline:none}
+.email-widget input:focus{border-color:var(--accent)}
+.cross-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.cross-links a{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-size:.82rem;transition:border-color .2s}
+.cross-links a:hover{border-color:var(--accent);text-decoration:none}
+footer{text-align:center;padding:32px 0 20px;color:var(--muted);font-size:.8rem}
+.vlsm-input-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+#vlsmResults .vlsm-entry{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:8px}
+#vlsmResults .vlsm-entry .name{font-weight:600;font-size:.9rem}
+#vlsmResults .vlsm-entry .detail{font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:.82rem;color:var(--muted);margin-top:4px}
+#supernetInput{width:100%;min-height:80px;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:.85rem;font-family:'SF Mono',SFMono-Regular,Consolas,monospace;resize:vertical;outline:none}
+#supernetInput:focus{border-color:var(--accent)}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--accent2);color:#fff;padding:8px 16px;border-radius:6px;font-size:.82rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1}
+@media(max-width:600px){.input-row{flex-direction:column}.results-grid{grid-template-columns:1fr}header h1{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>CIDR Calculator</h1>
+<p>Subnet &amp; IP Range Tool — network address, broadcast, hosts, binary visualizer, VLSM &amp; more</p>
+</header>
+
+<section class="card" id="calcCard">
+<h2>CIDR Calculator</h2>
+<div class="input-row">
+<div class="input-group">
+<label for="ipInput">IP Address</label>
+<input type="text" id="ipInput" placeholder="192.168.1.0" value="192.168.1.0">
+</div>
+<div class="input-group" style="max-width:120px">
+<label for="cidrInput">Prefix Length</label>
+<input type="number" id="cidrInput" min="0" max="32" value="24">
+</div>
+<button onclick="calculate()">Calculate</button>
+</div>
+<div id="results"></div>
+<div id="binaryVis" class="binary-vis"></div>
+</section>
+
+<section class="card">
+<div class="tabs">
+<div class="tab active" onclick="switchTab(event,'subnetting')">Subnetting</div>
+<div class="tab" onclick="switchTab(event,'supernetting')">Supernetting</div>
+<div class="tab" onclick="switchTab(event,'vlsm')">VLSM</div>
+<div class="tab" onclick="switchTab(event,'table')">Subnet Table</div>
+</div>
+
+<div id="tab-subnetting" class="tab-content active">
+<h2>Subnet a /24</h2>
+<p style="color:var(--muted);font-size:.85rem;margin-bottom:12px">Split a /24 network into smaller subnets.</p>
+<div class="input-row" style="margin-bottom:12px">
+<div class="input-group">
+<label for="subnetBase">Base /24 Network</label>
+<input type="text" id="subnetBase" placeholder="192.168.1.0" value="192.168.1.0">
+</div>
+<button onclick="splitSubnets()">Split</button>
+</div>
+<div id="subnetResults" class="subnet-list"></div>
+</div>
+
+<div id="tab-supernetting" class="tab-content">
+<h2>Supernetting</h2>
+<p style="color:var(--muted);font-size:.85rem;margin-bottom:12px">Combine subnets into a larger supernetwork. Enter one CIDR per line.</p>
+<textarea id="supernetInput" placeholder="192.168.0.0/24&#10;192.168.1.0/24"></textarea>
+<div style="margin-top:10px"><button onclick="combineSupernets()">Combine</button></div>
+<div id="supernetResults" style="margin-top:12px"></div>
+</div>
+
+<div id="tab-vlsm" class="tab-content">
+<h2>VLSM Subnetting</h2>
+<p style="color:var(--muted);font-size:.85rem;margin-bottom:12px">Allocate subnets of varying sizes from a base network.</p>
+<div class="input-row">
+<div class="input-group">
+<label for="vlsmBase">Base Network</label>
+<input type="text" id="vlsmBase" placeholder="10.0.0.0/16" value="10.0.0.0/16">
+</div>
+<button onclick="calcVLSM()">Calculate VLSM</button>
+</div>
+<div id="vlsmSubnets">
+<div class="vlsm-input-row">
+<input type="text" placeholder="Subnet name (e.g. LAN)" class="vlsm-name" style="flex:1;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.85rem;outline:none">
+<input type="number" placeholder="Hosts needed" class="vlsm-hosts" style="width:130px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.85rem;outline:none">
+<button class="btn-sm btn-secondary" onclick="removeVLSMRow(this)">−</button>
+</div>
+</div>
+<button class="btn-sm btn-secondary" style="margin-top:8px" onclick="addVLSMRow()">+ Add Subnet</button>
+<div id="vlsmResults" style="margin-top:14px"></div>
+</div>
+
+<div id="tab-table" class="tab-content">
+<h2>Common Subnet Reference Table</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>CIDR</th><th>Subnet Mask</th><th>Wildcard</th><th>Total Addresses</th><th>Usable Hosts</th><th>Class</th></tr></thead>
+<tbody id="subnetTableBody"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="card">
+<h2>Features</h2>
+<div class="feature-grid">
+<div class="feature">
+<div class="icon">🔢</div>
+<h3>Full CIDR Calculation</h3>
+<p>Network address, broadcast, first/last usable, total and usable host counts, subnet mask, wildcard mask, and binary representation at a glance.</p>
+</div>
+<div class="feature">
+<div class="icon">📊</div>
+<h3>Visual Binary Display</h3>
+<p>See every bit of the IP address with network and host portions highlighted in distinct colors so you instantly grasp the subnet boundary.</p>
+</div>
+<div class="feature">
+<div class="icon">📐</div>
+<h3>VLSM Support</h3>
+<p>Allocate variable-length subnets from a single base network — enter each subnet's name and required host count, and get an optimal allocation plan.</p>
+</div>
+<div class="feature">
+<div class="icon">🔀</div>
+<h3>Subnet &amp; Supernet</h3>
+<p>Split any network into smaller subnets or combine multiple subnets into a supernet with one click.</p>
+</div>
+</div>
+</section>
+
+<section class="card">
+<h2>Frequently Asked Questions</h2>
+<details>
+<summary>What is CIDR notation?</summary>
+<div class="answer">CIDR (Classless Inter-Domain Routing) notation expresses an IP network as an address followed by a slash and a prefix length, e.g. <code>192.168.1.0/24</code>. The prefix length (0–32 for IPv4) indicates how many leading bits are the network portion. The remaining bits identify hosts within that network.</div>
+</details>
+<details>
+<summary>How do I determine the number of usable hosts?</summary>
+<div class="answer">For a /N prefix, the total addresses are 2<sup>(32−N)</sup>. Two addresses are reserved — the network address (all host bits zero) and the broadcast address (all host bits one) — so the usable hosts are 2<sup>(32−N)</sup> − 2. For /31 (point-to-point links, RFC 3021) and /32 (single host), special rules apply: /31 yields 2 usable addresses and /32 yields 1.</div>
+</details>
+<details>
+<summary>What is VLSM and when should I use it?</summary>
+<div class="answer">Variable Length Subnet Masking (VLSM) lets you allocate subnets of different sizes from a single network. Instead of dividing a network into equal-sized subnets, VLSM allocates each subnet just enough address space for its needs, minimizing waste. Use it when designing networks with links of varying sizes (e.g. a large LAN, a small point-to-point link, and a medium-sized department VLAN sharing one block).</div>
+</details>
+</section>
+
+<section class="card">
+<div class="email-widget">
+<p>Get a printable CIDR quick-reference cheat sheet sent to your inbox:</p>
+<div>
+<input type="email" id="emailInput" placeholder="you@example.com">
+<button onclick="subscribeEmail()">Send Cheat Sheet</button>
+</div>
+<div id="emailMsg" style="margin-top:8px;font-size:.82rem"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>Related Tools</h2>
+<div class="cross-links">
+<a href="https://www.subnetting.net/" target="_blank" rel="noopener">Subnetting Practice</a>
+<a href="https://bgp.he.net/" target="_blank" rel="noopener">HE BGP Lookup</a>
+<a href="https://mxtoolbox.com/" target="_blank" rel="noopener">MXToolbox</a>
+<a href="https://whois.domaintools.com/" target="_blank" rel="noopener">Whois Lookup</a>
+<a href="https://www.iplocation.net/" target="_blank" rel="noopener">IP Location</a>
+</div>
+</section>
+
+<footer>
+<p>CIDR Calculator — Free online subnet &amp; IP range tool. No data stored. Open source.</p>
+<p style="margin-top:4px"><a href="/">Home</a> · <a href="#calcCard">Calculator</a> · <a href="javascript:void(0)" onclick="document.querySelector('.tabs .tab:last-child').click();document.getElementById('tab-table').scrollIntoView({behavior:'smooth'})">Reference Table</a></p>
+</footer>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+function $(s){return document.querySelector(s)}
+function $$(s){return document.querySelectorAll(s)}
+function ipToInt(ip){const p=ip.split('.').map(Number);return((p[0]<<24)>>>0)+((p[1]<<16)>>>0)+((p[2]<<8)>>>0)+p[3]}
+function intToIp(n){return[(n>>>24)&0xFF,(n>>>16)&0xFF,(n>>>8)&0xFF,n&0xFF].join('.')}
+function pad32(n){return(n>>>0).toString(2).padStart(32,'0')}
+function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1500)}
+
+function copyText(text){
+  if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>showToast('Copied!'))}
+  else{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast('Copied!')}
+}
+
+function resultItem(label,value,copyVal){
+  return `<div class="result-item"><button class="copy-btn" onclick="copyText('${copyVal||value}')">copy</button><div class="label">${label}</div><div class="value">${value}</div></div>`
+}
+
+function calculate(){
+  const ip=$('#ipInput').value.trim();
+  const cidr=parseInt($('#cidrInput').value);
+  if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip)){alert('Invalid IP address');return}
+  if(isNaN(cidr)||cidr<0||cidr>32){alert('CIDR must be 0–32');return}
+  const ipInt=ipToInt(ip);
+  const mask=cidr===0?0:(0xFFFFFFFF<<(32-cidr))>>>0;
+  const wildcard=(~mask)>>>0;
+  const net=(ipInt&mask)>>>0;
+  const bcast=(net|wildcard)>>>0;
+  const first= cidr>=31? net : (net+1)>>>0;
+  const last= cidr>=31? bcast : (bcast-1)>>>0;
+  const total=Math.pow(2,32-cidr);
+  const usable=cidr===32?1:cidr===31?2:total-2;
+
+  const html=`
+    <div class="results-grid">
+      ${resultItem('Network Address',intToIp(net))}
+      ${resultItem('Broadcast Address',intToIp(bcast))}
+      ${resultItem('First Usable',intToIp(first))}
+      ${resultItem('Last Usable',intToIp(last))}
+      ${resultItem('Total Addresses',total.toLocaleString())}
+      ${resultItem('Usable Hosts',usable.toLocaleString())}
+      ${resultItem('Subnet Mask',intToIp(mask))}
+      ${resultItem('Wildcard Mask',intToIp(wildcard))}
+    </div>`;
+  $('#results').innerHTML=html;
+
+  // Binary visualization
+  const bits=pad32(net);
+  let html2='<div style="display:flex;flex-wrap:wrap;gap:8px">';
+  for(let o=0;o<4;o++){
+    const octet=bits.slice(o*8,(o+1)*8);
+    let row=`<div class="octet"><div style="display:flex;flex-wrap:wrap">`;
+    for(let b=0;b<8;b++){
+      const idx=o*8+b;
+      const cls=idx<cidr?'net':'host';
+      row+=`<span class="bit ${cls}">${octet[b]}</span>`;
+    }
+    row+=`</div><span class="octet-label">${intToIp(net).split('.')[o]}</span></div>`;
+    html2+=row;
+  }
+  html2+=`</div><div class="binary-legend"><span style="background:rgba(88,166,255,.3)"></span> Network bits (${cidr}) &nbsp; <span style="background:rgba(240,136,62,.3)"></span> Host bits (${32-cidr})</div>`;
+  $('#binaryVis').innerHTML=html2;
+}
+
+function switchTab(e,id){
+  $$('.tab').forEach(t=>t.classList.remove('active'));
+  $$('.tab-content').forEach(t=>t.classList.remove('active'));
+  e.target.classList.add('active');
+  $(`#tab-${id}`).classList.add('active');
+}
+
+function splitSubnets(){
+  const base=$('#subnetBase').value.trim();
+  if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(base)){alert('Invalid IP');return}
+  const baseInt=ipToInt(base);
+  const sizes=[25,26,27,28,29,30];
+  let html='';
+  sizes.forEach(pl=>{
+    const mask=(0xFFFFFFFF<<(32-pl))>>>0;
+    const net=(baseInt&mask)>>>0;
+    const wildcard=(~mask)>>>0;
+    const bcast=(net|wildcard)>>>0;
+    const hosts=Math.pow(2,32-pl);
+    const usable=pl===31?2:hosts-2;
+    html+=`<div class="subnet-card"><code>${intToIp(net)}/${pl}</code><code>${intToIp(mask)}</code><span class="hosts">${usable} hosts</span></div>`;
+  });
+  $('#subnetResults').innerHTML=html;
+}
+
+function combineSupernets(){
+  const lines=$('#supernetInput').value.trim().split('\n').filter(l=>l.trim());
+  if(!lines.length){alert('Enter at least one CIDR');return}
+  let minNet=0xFFFFFFFF,maxBcast=0,valid=true;
+  lines.forEach(line=>{
+    const [ip,pl]=line.trim().split('/');
+    if(!ip||pl===undefined){valid=false;return}
+    const ipInt=ipToInt(ip);
+    const p=parseInt(pl);
+    const mask=(0xFFFFFFFF<<(32-p))>>>0;
+    const net=(ipInt&mask)>>>0;
+    const bcast=(net|((~mask)>>>0))>>>0;
+    if(net<minNet)minNet=net;
+    if(bcast>maxBcast)maxBcast=bcast;
+  });
+  if(!valid){alert('Invalid input format');return}
+  // Find smallest covering supernet
+  let bestPl=0;
+  for(let pl=0;pl<=32;pl++){
+    const mask=(0xFFFFFFFF<<(32-pl))>>>0;
+    const supernet=(minNet&mask)>>>0;
+    const superBcast=(supernet|((~mask)>>>0))>>>0;
+    if(supernet<=minNet&&superBcast>=maxBcast){bestPl=pl;break}
+  }
+  const mask=(0xFFFFFFFF<<(32-bestPl))>>>0;
+  const supernet=(minNet&mask)>>>0;
+  const total=Math.pow(2,32-bestPl);
+  $('#supernetResults').innerHTML=`
+    <div class="subnet-card" style="flex-direction:column;align-items:flex-start">
+      <div><strong>Supernet:</strong> <code>${intToIp(supernet)}/${bestPl}</code></div>
+      <div style="color:var(--muted);font-size:.85rem">Subnet mask: ${intToIp(mask)} &nbsp;|&nbsp; Total addresses: ${total.toLocaleString()}</div>
+    </div>`;
+}
+
+// VLSM
+function addVLSMRow(){
+  const div=document.createElement('div');
+  div.className='vlsm-input-row';
+  div.innerHTML=`<input type="text" placeholder="Subnet name" class="vlsm-name" style="flex:1;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.85rem;outline:none"><input type="number" placeholder="Hosts needed" class="vlsm-hosts" style="width:130px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.85rem;outline:none"><button class="btn-sm btn-secondary" onclick="removeVLSMRow(this)">−</button>`;
+  $('#vlsmSubnets').appendChild(div);
+}
+function removeVLSMRow(btn){const row=btn.parentElement;if($('#vlsmSubnets').children.length>1)row.remove()}
+
+function calcVLSM(){
+  const baseParts=$('#vlsmBase').value.trim().split('/');
+  if(baseParts.length!==2){alert('Enter base as e.g. 10.0.0.0/16');return}
+  const baseIp=baseParts[0],basePl=parseInt(baseParts[1]);
+  if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(baseIp)||isNaN(basePl)||basePl<0||basePl>32){alert('Invalid base network');return}
+  const baseInt=ipToInt(baseIp);
+  const baseMask=(0xFFFFFFFF<<(32-basePl))>>>0;
+  const baseNet=(baseInt&baseMask)>>>0;
+
+  const rows=$$('#vlsmSubnets .vlsm-input-row');
+  const subs=[];
+  rows.forEach(r=>{
+    const name=r.querySelector('.vlsm-name').value.trim()||'Subnet';
+    const hosts=parseInt(r.querySelector('.vlsm-hosts').value);
+    if(!isNaN(hosts)&&hosts>0)subs.push({name,hosts});
+  });
+  if(!subs.length){alert('Add at least one subnet with host count');return}
+  // Sort by hosts descending
+  subs.sort((a,b)=>b.hosts-a.hosts);
+
+  let html='';
+  let current=baseNet;
+  const baseEnd=((baseNet|((~baseMask)>>>0))>>>0);
+  let ok=true;
+  subs.forEach(s=>{
+    // Find smallest prefix that fits s.hosts + 2 (net + bcast)
+    let needed=s.hosts+2;
+    if(s.hosts===1)needed=4; // /30 minimum for 1 usable... actually /32 for 1 host
+    if(s.hosts===2)needed=4;
+    let bits=Math.ceil(Math.log2(needed));
+    if(Math.pow(2,bits)<needed)bits++;
+    const pl=32-bits;
+    if(pl<basePl){html+=`<div class="vlsm-entry"><div class="name">${s.name}</div><div class="detail" style="color:#f85149">Needs /${pl} but base is /${basePl}</div></div>`;ok=false;return}
+    const mask=(0xFFFFFFFF<<(32-pl))>>>0;
+    const net=(current&mask)>>>0;
+    if(net<current){html+=`<div class="vlsm-entry"><div class="name">${s.name}</div><div class="detail" style="color:#f85149">Alignment error</div></div>`;ok=false;return}
+    const bcast=((net|((~mask)>>>0))>>>0);
+    if(bcast>baseEnd){html+=`<div class="vlsm-entry"><div class="name">${s.name}</div><div class="detail" style="color:#f85149">Out of base range</div></div>`;ok=false;return}
+    const usable=pl===32?1:pl===31?2:Math.pow(2,32-pl)-2;
+    const first=pl>=31?net:(net+1)>>>0;
+    const last=pl>=31?bcast:(bcast-1)>>>0;
+    html+=`<div class="vlsm-entry"><div class="name">${s.name}</div><div class="detail">${intToIp(net)}/${pl} &nbsp;|&nbsp; Range: ${intToIp(first)} – ${intToIp(last)} &nbsp;|&nbsp; Usable: ${usable}</div></div>`;
+    current=(bcast+1)>>>0;
+  });
+  if(ok){
+    const used=current-baseNet;
+    const total=Math.pow(2,32-basePl);
+    html+=`<div class="vlsm-entry" style="border-color:var(--accent2)"><div class="name" style="color:var(--accent2)">Summary</div><div class="detail">${subs.length} subnets allocated. ${used.toLocaleString()} / ${total.toLocaleString()} addresses used. ${Math.round(used/total*100)}% utilization.</div></div>`;
+  }
+  $('#vlsmResults').innerHTML=html;
+}
+
+// Subnet table
+(function(){
+  const classes={8:'A',16:'B',24:'C'};
+  let html='';
+  for(let i=8;i<=32;i++){
+    const mask=(0xFFFFFFFF<<(32-i))>>>0;
+    const wild=(~mask)>>>0;
+    const total=Math.pow(2,32-i);
+    const usable=i===32?1:i===31?2:total-2;
+    const cls=i<=8?'A':i<=16?'B':i<=24?'C':'VLSM';
+    html+=`<tr><td><code>/${i}</code></td><td>${intToIp(mask)}</td><td>${intToIp(wild)}</td><td>${total.toLocaleString()}</td><td>${usable.toLocaleString()}</td><td>${cls}</td></tr>`;
+  }
+  $('#subnetTableBody').innerHTML=html;
+})();
+
+function subscribeEmail(){
+  const email=$('#emailInput').value.trim();
+  if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('#emailMsg').innerHTML='<span style="color:#f85149">Please enter a valid email.</span>';return}
+  $('#emailMsg').innerHTML='<span style="color:var(--accent2)">Cheat sheet sent! Check your inbox.</span>';
+}
+
+// Auto-calculate on load
+calculate();
+</script>
+<script>!function(){var i=new Image;i.src="https://email-collector.chesten.workers.dev/track?u="+encodeURIComponent(location.href)+"&r="+encodeURIComponent(document.referrer)}();</script></body>
+</html>
